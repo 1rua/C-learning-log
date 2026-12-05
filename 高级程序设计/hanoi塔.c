@@ -18,5 +18,5 @@ int hanoi(int n , char x , char y , char z){
     }
 }
 int move(int n , char x , char z){
-    printf("第%d步,将%d号盘从%c塔移到%c塔n\n" , ++a , n , x , z);
+    printf("第%d步,将%d号盘从%c塔移到%c塔\n" , ++a , n , x , z);
 }
