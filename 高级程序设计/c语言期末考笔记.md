@@ -27,9 +27,13 @@ int factorial(int k, int n)
 {
     static int f = 1;
     if (k == 1)
+    {
         f = f * n; // == 判断相等运算符（前面使用过）
+    }
     else
+    {
         f = f / n; // = 赋值运算符
+    }
     return f;
 }
 
@@ -118,9 +122,8 @@ void move(char x, int n, char z)
 
 ```c
 #include <stdio.h>
-#include <stdlib.h> // 原笔记 (002) 处手写重复了 stdio.h，使用 malloc 需包含 stdlib.h
-
-int c = 0; // 红笔补充
+#include <stdlib.h>
+int c = 0;
 
 // (003) a 指向的数组里面存放行对应的列下标排列，v 是 a 数组的下标
 void DFS(int *a, int v, int *b, int n)
@@ -129,22 +132,30 @@ void DFS(int *a, int v, int *b, int n)
     // 所以函数执行就是确定下面在 a 数组放的值
     int i;
     int e;
+    // v == n 说明 0 到 n-1 这几个位置都填满了，即得到一组完整的排列
     if (v == n)
     {
+        // 依次输出 a[0] 到 a[n-1]，组成一种全排列
         for (i = 0; i <= n - 1; i++)
+        {
             printf("%d", a[i]);
-        printf("\n");
+        }
+        printf("\n"); // 打印完一组排列后换行
     }
     else
     {
+        // 还有位置没填，把数字 e 从 0 到 n-1 逐个拿来尝试填入 a[v]
         for (e = 0; e <= n - 1; e++)
+        {
+            // b[e] == 0 表示数字 e 还没有被前面的位置用过，才能填入
             if (b[e] == 0)
             {
-                a[v] = e;
-                b[e] = 1;
-                DFS(a, v + 1, b, n);
-                b[e] = 0;
+                a[v] = e;                    // 把数字 e 填到当前位置 a[v]
+                b[e] = 1;                    // 标记数字 e 已使用
+                DFS(a, v + 1, b, n);         // 递归去填下一个位置 v+1
+                b[e] = 0;                    // 回溯：撤销标记，让数字 e 可以被后面的排列再次使用
             }
+        }
     }
 }
 
@@ -158,7 +169,9 @@ int main()
     a = (int *)malloc(n * sizeof(int));
     b = (int *)malloc(n * sizeof(int));
     for (i = 0; i <= n - 1; i++)
+    {
         b[i] = 0;
+    }
     DFS(a, 0, b, n);
 }
 ```
@@ -208,7 +221,9 @@ int main()
     a = (int *)malloc(n * sizeof(int));
     b = (int *)malloc(n * sizeof(int));
     for (i = 0; i <= n - 1; i++)
+    {
         b[i] = 0;
+    }
     DFS(a, 0, b, n, k);
     printf("总共递归调用DFS函数%d次\n", k);
     // 所有的 DFS 函数递归调用完后，k 里面的整数就是 DFS 递归调用的次数
@@ -226,12 +241,15 @@ void DFS(int *a, int v, int *b, int n, int &k)
         c++;
         printf("第%d组全排列为", c);
         for (i = 0; i <= n - 1; i++)
+        {
             printf("%d", a[i]);
+        }
         printf("\n");
     }
     else
     {
         for (e = 0; e <= n - 1; e++)
+        {
             if (b[e] == 0)
             {
                 a[v] = e;
@@ -239,6 +257,7 @@ void DFS(int *a, int v, int *b, int n, int &k)
                 DFS(a, v + 1, b, n, k);
                 b[e] = 0;
             }
+        }
     }
 }
 ```
@@ -277,13 +296,21 @@ void DFS(int *a, int v, int *b, int n)
         // 求 a 数组里面保存的全排列的逆序数，放在变量 t 里面（例：0 1 2 4 3 逆序数为 1）
         t = 0;
         for (i = n - 1; i >= 1; i--)
+        {
             for (j = 0; j <= i - 1; j++)
+            {
                 if (a[j] > a[i])
+                {
                     t++;
+                }
+            }
+        }
 
         // 根据变量 t 里面的逆序数判断奇偶，确定变量 m 里面的元素乘积要不要变号
         if (t % 2 == 1)
+        {
             m = (-1) * m;
+        }
 
         // 把变量 m 里面的元素乘积（已经考虑过逆序数）加到变量 s 里面
         s = s + m;
@@ -291,6 +318,7 @@ void DFS(int *a, int v, int *b, int n)
     else
     {
         for (e = 0; e <= n - 1; e++)
+        {
             if (b[e] == 0)
             {
                 a[v] = e;
@@ -298,6 +326,7 @@ void DFS(int *a, int v, int *b, int n)
                 DFS(a, v + 1, b, n);
                 b[e] = 0;
             }
+        }
     }
 }
 
@@ -310,13 +339,19 @@ int main()
     scanf("%d", &n);
     // 利用二重循环输入行列式的各个元素的值
     for (i = 0; i <= n - 1; i++)
+    {
         for (j = 0; j <= n - 1; j++)
+        {
             scanf("%d", &c[i][j]);
+        }
+    }
 
     a = (int *)malloc(n * sizeof(int));
     b = (int *)malloc(n * sizeof(int));
     for (i = 0; i <= n - 1; i++)
+    {
         b[i] = 0;
+    }
 
     DFS(a, 0, b, n); // 所有的 DFS 执行完，全局变量 s 里面的值为行列式元素乘积的和（行列式的值）
     printf("%d\n", s);
@@ -355,7 +390,9 @@ void DFS(int *a, int v, int *b, int n, int &k)
         d++;
         printf("第%d组全排列(列下标)为", d);
         for (i = 0; i <= n - 1; i++)
+        {
             printf("%d", a[i]);
+        }
         printf("\n");
 
         j = 0;
@@ -369,13 +406,21 @@ void DFS(int *a, int v, int *b, int n, int &k)
 
         t = 0;
         for (i = n - 1; i >= 1; i--)
+        {
             for (j = 0; j <= i - 1; j++)
+            {
                 if (a[j] > a[i])
+                {
                     t++; // 例：0 1 2 4 3
+                }
+            }
+        }
         printf("逆序数为%d，", t);
 
         if (t % 2 == 1)
+        {
             m = (-1) * m;
+        }
         printf("考虑逆序数后，元素的乘积为%d，", m);
 
         s = s + m;
@@ -384,6 +429,7 @@ void DFS(int *a, int v, int *b, int n, int &k)
     else
     {
         for (e = 0; e <= n - 1; e++)
+        {
             if (b[e] == 0)
             {
                 a[v] = e;
@@ -391,6 +437,7 @@ void DFS(int *a, int v, int *b, int n, int &k)
                 DFS(a, v + 1, b, n, k);
                 b[e] = 0;
             }
+        }
     }
     printf("（结束）第%d次调用DFS函数\n", g);
 }
@@ -405,13 +452,19 @@ int main()
     int k = 0;
     scanf("%d", &n);
     for (i = 0; i <= n - 1; i++)
+    {
         for (j = 0; j <= n - 1; j++)
+        {
             scanf("%d", &c[i][j]);
+        }
+    }
 
     a = (int *)malloc(n * sizeof(int));
     b = (int *)malloc(n * sizeof(int));
     for (i = 0; i <= n - 1; i++)
+    {
         b[i] = 0;
+    }
 
     DFS(a, 0, b, n, k);
     printf("行列式的值为%d\n", s);
@@ -533,14 +586,18 @@ int MaxSameFactor(int a, int b)
     for (i = 0; i <= 9999; )
     {
         while (isprime(j) == 0)
+        {
             j++;
+        }
         pri[i] = j;
         i++;
         j++;
     } // 把前面 10000 个素数放在 pri 数组中
 
     for (i = 0; i <= 9999; i++)
+    {
         abpri[i] = 0;
+    }
 
     k = 0;
     while (pri[k] <= a && pri[k] <= b) // 一定要人脑执行这个 while 循环，看懂每个符号含义
@@ -591,18 +648,24 @@ int isprime(int n)
     int flag;
     int i;
     if (n == 1)
+    {
         flag = 0;
+    }
     else if (n == 2)
+    {
         flag = 1;
+    }
     else
     {
         flag = 1;
         for (i = 2; i <= sqrt(n); i++)
+        {
             if (n % i == 0)
             {
                 flag = 0;
                 break;
             }
+        }
     }
     return flag;
 }
@@ -622,7 +685,9 @@ int main()
     scanf("%d", &n);
     nresult = isprime(n);
     if (nresult == 1)
+    {
         printf("%d是素数\n", n);
+    }
     else
     {
         k = 2;
@@ -638,7 +703,9 @@ int main()
         } // 把前面 1000 个素数放在 prime[0]...prime[999] 里面
 
         for (i = 0; i <= 999; i++)
+        {
             nprime[i] = 0; // 刚开始时，各个素数在因数中出现次数初始化为 0
+        }
 
         a = n;
         i = 0;
@@ -650,13 +717,17 @@ int main()
                 a = a / prime[i];
             } // 10584 = 2*2*2*3*3*3*7*7
             else
+            {
                 i++;
+            }
         }
 
         printf("%d是合数，%d=", n, n);
         k = 0;
         while (nprime[k] == 0)
+        {
             k++; // 从左到右找第一个在因数中出现的素数的下标
+        }
         printf("%d", prime[k]);
         nprime[k]--; // 输出第一个因数，后面因数输出时，前面要加上 *
 
@@ -668,7 +739,9 @@ int main()
                 nprime[k]--;
             }
             else
+            {
                 k++;
+            }
         }
         printf("\n");
     }
