@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>汉诺塔递归动画 · 代码执行步骤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #121417;
+    --panel: #1a1e23;
+    --panel-2: #20252c;
+    --border: #2a3038;
+    --text: #e9edf2;
+    --muted: #8b95a3;
+    --accent: #f5b83d;
+    --accent-dim: rgba(245, 184, 61, 0.16);
+    --accent-soft: rgba(245, 184, 61, 0.55);
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --sans: "Sora", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background:
+      radial-gradient(1200px 600px at 70% -10%, rgba(245,184,61,0.06), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 24px 30px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+  header h1 { margin: 0; font-size: clamp(21px, 2.6vw, 28px); font-weight: 700; letter-spacing: 0.5px; }
+  header .sub { color: var(--muted); font-size: 13px; font-family: var(--mono); }
+
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    padding: 10px 16px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 14px;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 8px; }
+  .ctrl-label { color: var(--muted); font-size: 13px; }
+  .spacer { flex: 1; }
+
+  button {
+    font-family: var(--sans); font-size: 13px; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 9px; padding: 8px 14px; cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, transform .06s ease;
+    white-space: nowrap;
+  }
+  button:hover:not(:disabled) { background: #282e36; border-color: #3a424d; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+
+  button.disk-btn { min-width: 34px; padding: 8px 10px; font-family: var(--mono); }
+  button.disk-btn.active { background: var(--accent-dim); border-color: var(--accent-soft); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #20160a; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: #ffc852; border-color: #ffc852; }
+
+  .speed-wrap { display: flex; align-items: center; gap: 8px; }
+  input[type="range"] { width: 105px; accent-color: var(--accent); }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(270px, 3.1fr) minmax(320px, 4.4fr) minmax(310px, 4.3fr);
+    gap: 16px;
+    min-height: 0;
+  }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0;
+  }
+  .panel-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.4px;
+    color: var(--muted); font-family: var(--mono);
+  }
+
+  /* ---- 三塔动画 ---- */
+  #stage {
+    position: relative; height: 280px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  }
+  .rod {
+    position: absolute; width: 6px; border-radius: 3px;
+    background: linear-gradient(180deg, #4a525c, #2b3138); transform: translateX(-3px);
+  }
+  .base {
+    position: absolute; left: 4%; width: 92%; height: 9px; border-radius: 5px;
+    background: linear-gradient(180deg, #3a424c, #262c33);
+  }
+  .tower-label {
+    position: absolute; transform: translateX(-50%);
+    font-family: var(--mono); font-weight: 600; font-size: 13px; color: var(--muted);
+  }
+  .disk {
+    position: absolute; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-weight: 600; font-size: 12px; color: #2a1d08;
+    will-change: top, left;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 6px rgba(0,0,0,0.45);
+  }
+  .disk.moving { box-shadow: 0 0 0 2px var(--accent), 0 0 22px rgba(245,184,61,0.45), inset 0 1px 0 rgba(255,255,255,0.25); }
+
+  /* ---- 代码面板 ---- */
+  .code-scroll {
+    font-family: var(--mono); font-size: 13px; line-height: 1.85;
+    background: rgba(0,0,0,0.28); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 0; overflow: auto;
+  }
+  .code-line { display: flex; padding: 0 14px; white-space: pre; }
+  .code-line .ln { width: 24px; color: var(--muted); opacity: .55; user-select: none; text-align: right; margin-right: 14px; flex: none; }
+  .code-line code { color: #c9d1d9; }
+  .code-line .kw { color: #f0a45c; }
+  .code-line .cmt { color: #6d7683; }
+  .code-line.active { background: var(--accent-dim); box-shadow: inset 3px 0 0 var(--accent); }
+  .code-line.active code { color: var(--accent); }
+  .code-note { font-size: 11px; color: var(--muted); font-family: var(--mono); line-height: 1.6; }
+
+  .callstack {
+    display: flex; flex-direction: column; gap: 6px;
+    min-height: 34px; max-height: 150px; overflow-y: auto;
+  }
+  .callframe {
+    font-family: var(--mono); font-size: 13px; padding: 6px 10px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel-2); color: var(--muted);
+  }
+  .callframe .depth { color: var(--muted); opacity: .7; margin-right: 6px; }
+  .callframe.current { border-color: var(--accent-soft); background: var(--accent-dim); color: var(--text); }
+  .callstack-empty { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+  /* ---- 递归树 ---- */
+  .tree-scroll {
+    flex: 1; overflow: auto; min-height: 0;
+    border: 1px solid var(--border); border-radius: 12px;
+    background: rgba(255,255,255,0.015); padding: 12px;
+  }
+  #treeSvg { display: block; margin: 0 auto; }
+  .edge { stroke: #353d47; stroke-width: 1.4; }
+  .tnode circle { fill: var(--panel-2); stroke: var(--border); stroke-width: 1.5; transition: fill .2s ease; }
+  .tnode text { fill: var(--muted); font-family: var(--mono); font-size: 12px; font-weight: 600; }
+  .tnode.done circle { fill: var(--accent-dim); stroke: var(--accent-soft); }
+  .tnode.done text { fill: var(--accent-soft); }
+  .tnode.active circle { fill: var(--accent-soft); stroke: var(--accent); stroke-opacity: .55; }
+  .tnode.active text { fill: #1a1206; }
+  .tnode.current circle { fill: var(--accent); stroke: var(--accent); }
+  .tnode.current text { fill: #1a1206; }
+  @keyframes pulse { 0%,100% { stroke-width: 2; } 50% { stroke-width: 6; stroke-opacity: .55; } }
+  .tnode.current circle { animation: pulse 1.3s ease-in-out infinite; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+  .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+  .statusbar {
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 16px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; font-family: var(--mono); font-size: 13px;
+  }
+  #moveText { color: var(--text); line-height: 1.5; }
+  #stepText { margin-left: auto; color: var(--accent); font-weight: 600; white-space: nowrap; }
+
+  @media (max-width: 1180px) {
+    main { grid-template-columns: 1fr 1fr; }
+    #codePanel { grid-column: 1 / -1; }
+  }
+  @media (max-width: 720px) {
+    main { grid-template-columns: 1fr; }
+    #codePanel { grid-column: auto; }
+    body { padding: 16px 14px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .disk, .tnode.current circle { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>汉诺塔 · 递归 + 代码执行步骤</h1>
+  <span class="sub">hanoi(n, x, y, z) — 逐步看每一行代码、调用栈、递归树</span>
+</header>
+
+<div class="controls">
+  <div class="ctrl-group">
+    <span class="ctrl-label">盘子数</span>
+    <div id="diskBtns"></div>
+  </div>
+  <div class="ctrl-group">
+    <span class="ctrl-label">速度</span>
+    <div class="speed-wrap">
+      <input id="speed" type="range" min="0.25" max="3" step="0.25" value="1">
+      <span id="speedVal" class="ctrl-label">1.0×</span>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <button id="resetBtn">重置</button>
+  <button id="prevBtn">上一步</button>
+  <button id="playBtn" class="primary">播放</button>
+  <button id="nextBtn">下一步</button>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="panel-title">三塔动画 · 目标 A → C</div>
+    <div id="stage">
+      <div class="base"></div>
+      <div class="rod" data-rod="A"></div>
+      <div class="rod" data-rod="B"></div>
+      <div class="rod" data-rod="C"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="codePanel">
+    <div class="panel-title">代码执行 · 当前行高亮</div>
+    <div class="code-scroll">
+      <div class="code-line" data-line="1"><span class="ln">1</span><code><span class="kw">void</span> hanoi(<span class="kw">int</span> n, <span class="kw">char</span> x, <span class="kw">char</span> y, <span class="kw">char</span> z, <span class="kw">int</span> *k) {</code></div>
+      <div class="code-line" data-line="2"><span class="ln">2</span><code>    (*k)++;                         <span class="cmt">// 进入一次，步数 +1</span></code></div>
+      <div class="code-line" data-line="3"><span class="ln">3</span><code>    <span class="kw">if</span> (n == 1) {                  <span class="cmt">// 递归出口</span></code></div>
+      <div class="code-line" data-line="4"><span class="ln">4</span><code>        move(x, 1, z);              <span class="cmt">// 只剩 1 个盘：直接移</span></code></div>
+      <div class="code-line" data-line="5"><span class="ln">5</span><code>    } <span class="kw">else</span> {</code></div>
+      <div class="code-line" data-line="6"><span class="ln">6</span><code>        hanoi(n-1, x, z, y, k);     <span class="cmt">// ① 上面 n-1 个：x → y</span></code></div>
+      <div class="code-line" data-line="7"><span class="ln">7</span><code>        move(x, n, z);              <span class="cmt">// ② 最大的 n 号：x → z</span></code></div>
+      <div class="code-line" data-line="8"><span class="ln">8</span><code>        hanoi(n-1, y, x, z, k);     <span class="cmt">// ③ 上面 n-1 个：y → z</span></code></div>
+      <div class="code-line" data-line="9"><span class="ln">9</span><code>    }</code></div>
+      <div class="code-line" data-line="10"><span class="ln">10</span><code>}</code></div>
+    </div>
+    <div class="code-note">注：纯 C 用指针 int *k；你笔记里的 int &amp;k 是 C++ 引用写法。</div>
+    <div class="panel-title">调用栈（栈顶 = 正在执行的 hanoi）</div>
+    <div id="callStack" class="callstack"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">递归树 · 节点内数字 = 该层要移的盘子号</div>
+    <div class="tree-scroll"><svg id="treeSvg"></svg></div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--accent)"></span>当前执行</span>
+      <span><span class="dot" style="background:var(--accent-soft)"></span>在调用栈中</span>
+      <span><span class="dot" style="background:var(--accent-dim)"></span>已返回</span>
+      <span><span class="dot" style="background:var(--panel-2)"></span>未执行</span>
+    </div>
+  </section>
+</main>
+
+<div class="statusbar">
+  <span id="moveText">准备就绪</span>
+  <span id="stepText">0 / 0</span>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- 常量 ----------
+  const TOWERS = ["A", "B", "C"];
+  const FRAC = { A: 0.18, B: 0.5, C: 0.82 };
+  const STAGE_H = 280;
+  const DH = 24;
+  const BASE_Y = STAGE_H - 32;
+  const LIFT_Y = 16;
+  const LIFT = 170, MOVE = 300, DROP = 170;  // 圆盘动画基准时长(ms)
+  const NON_MOVE = 240;                        // 非移动步骤的停留时长(ms)
+
+  // ---------- DOM ----------
+  const stage = document.getElementById("stage");
+  const treeSvg = document.getElementById("treeSvg");
+  const moveText = document.getElementById("moveText");
+  const stepText = document.getElementById("stepText");
+  const playBtn = document.getElementById("playBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const speedEl = document.getElementById("speed");
+  const speedVal = document.getElementById("speedVal");
+  const diskBtns = document.getElementById("diskBtns");
+  const callStackEl = document.getElementById("callStack");
+  const codeLines = {};
+  document.querySelectorAll(".code-line").forEach((el) => { codeLines[el.getAttribute("data-line")] = el; });
+
+  // ---------- 状态 ----------
+  let N = 3;
+  let stacks = { A: [], B: [], C: [] };
+  let diskEls = {};
+  let trace = [];       // 执行轨迹：每一步 = 一行代码 + 调用栈快照
+  let nodes = [];       // 树节点（用于渲染递归树）
+  let totalMoves = 0;
+  let movesPrefix = [0];
+  let step = 0;         // 已执行步数（0..trace.length）
+  let playing = false;
+  let busy = false;
+  let session = 0;
+  let stageW = 0;
+
+  // ---------- 工具 ----------
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const speed = () => parseFloat(speedEl.value);
+  const dur = (base) => base / speed();
+  const hanoiStr = (n, x, y, z) => "hanoi(" + n + ", " + x + ", " + y + ", " + z + ")";
+
+  function diskWidth(d) { return 40 + (d - 1) * 16; }
+  function towerX(t) { return stageW * FRAC[t]; }
+  function diskLeftFor(t, d) { return towerX(t) - diskWidth(d) / 2; }
+  function diskTopFor(t, i) { return BASE_Y - (i + 1) * DH; }
+
+  function diskL(d, n, top) {
+    if (n <= 1) return top ? 66 : 54;
+    const base = top ? 76 : 64;
+    return base - (d - 1) * (28 / (n - 1));
+  }
+  function diskBg(d, n) {
+    return "linear-gradient(180deg, hsl(37 88% " + diskL(d, n, true).toFixed(1) + "%), hsl(37 88% " + diskL(d, n, false).toFixed(1) + "%))";
+  }
+
+  // ---------- 建树 + 生成执行轨迹 ----------
+  function buildNode(n, x, y, z) {
+    const node = { n, x, y, z, left: null, right: null, order: 0, returnIdx: -1 };
+    if (n > 1) {
+      node.left = buildNode(n - 1, x, z, y);
+      node.right = buildNode(n - 1, y, x, z);
+    }
+    return node;
+  }
+
+  // 中序给每个节点分配水平位置（树布局用）
+  function assignOrder(node, counter) {
+    if (node.left) assignOrder(node.left, counter);
+    node.order = counter.count++;
+    nodes.push(node);
+    if (node.right) assignOrder(node.right, counter);
+  }
+
+  // 生成完整执行轨迹（每步 = {kind, node, stack}）
+  function genTrace(node, stack, out) {
+    stack.push(node);
+    out.push({ kind: "enter", node, stack: stack.slice() });
+    out.push({ kind: "if", node, stack: stack.slice() });
+    if (node.n === 1) {
+      out.push({ kind: "move", node, stack: stack.slice() });
+    } else {
+      out.push({ kind: "call", node, which: "L", stack: stack.slice() });
+      genTrace(node.left, stack, out);
+      out.push({ kind: "move", node, stack: stack.slice() });
+      out.push({ kind: "call", node, which: "R", stack: stack.slice() });
+      genTrace(node.right, stack, out);
+    }
+    node.returnIdx = out.length;
+    out.push({ kind: "return", node, stack: stack.slice() });
+    stack.pop();
+  }
+
+  function lineOf(t) {
+    switch (t.kind) {
+      case "enter": return 2;
+      case "if": return 3;
+      case "move": return t.node.n === 1 ? 4 : 7;
+      case "call": return t.which === "L" ? 6 : 8;
+      case "return": return 10;
+    }
+    return 1;
+  }
+
+  function describeStep(t) {
+    const nd = t.node;
+    const h = hanoiStr(nd.n, nd.x, nd.y, nd.z);
+    switch (t.kind) {
+      case "enter": return "进入 " + h + "：执行 (*k)++，步数 +1";
+      case "if": return "判断 n == 1 ？当前 n = " + nd.n + " → " + (nd.n === 1 ? "成立，走 move 分支" : "不成立，进入 else 分支");
+      case "move": return "执行 move(x, " + nd.n + ", z)：把 " + nd.n + " 号盘从 " + nd.x + " 移到 " + nd.z;
+      case "call":
+        return t.which === "L"
+          ? "调用 " + hanoiStr(nd.n - 1, nd.x, nd.z, nd.y) + "：先把上面 " + (nd.n - 1) + " 个盘从 " + nd.x + " 搬到 " + nd.y
+          : "调用 " + hanoiStr(nd.n - 1, nd.y, nd.x, nd.z) + "：把 " + (nd.n - 1) + " 个盘从 " + nd.y + " 搬到 " + nd.z;
+      case "return": return h + " 执行完毕，返回上一级（弹栈）";
+    }
+    return "";
+  }
+
+  // ---------- 渲染递归树 ----------
+  const SPACING = 38, LEVEL_H = 70, RADIUS = 16, PAD = 30;
+  function renderTree() {
+    treeSvg.innerHTML = "";
+    const depthMax = nodes.reduce((m, nd) => Math.max(m, nd.depth || 0), 0);
+    const w = nodes.length * SPACING + PAD * 2;
+    const h = (depthMax + 1) * LEVEL_H + PAD;
+    treeSvg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    treeSvg.setAttribute("width", w);
+    treeSvg.setAttribute("height", h);
+
+    // depth 需先算好：用一次遍历赋值
+    (function setDepth(nd, d) { nd.depth = d; if (nd.left) setDepth(nd.left, d + 1); if (nd.right) setDepth(nd.right, d + 1); })(nodes[0], 0);
+
+    const nx = (nd) => PAD + nd.order * SPACING;
+    const ny = (nd) => PAD + nd.depth * LEVEL_H;
+
+    nodes.forEach((nd) => {
+      [nd.left, nd.right].forEach((ch) => {
+        if (!ch) return;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("class", "edge");
+        line.setAttribute("x1", nx(nd)); line.setAttribute("y1", ny(nd));
+        line.setAttribute("x2", nx(ch)); line.setAttribute("y2", ny(ch));
+        treeSvg.appendChild(line);
+      });
+    });
+
+    nodes.forEach((nd) => {
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "tnode");
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", nx(nd)); c.setAttribute("cy", ny(nd)); c.setAttribute("r", RADIUS);
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", nx(nd)); t.setAttribute("y", ny(nd) + 4);
+      t.setAttribute("text-anchor", "middle");
+      t.textContent = nd.n;
+      const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+      title.textContent = hanoiStr(nd.n, nd.x, nd.y, nd.z);
+      g.appendChild(c); g.appendChild(t); g.appendChild(title);
+      treeSvg.appendChild(g);
+      nd.gEl = g;
+    });
+  }
+
+  function updateTree() {
+    const st = step > 0 ? trace[step - 1].stack : [];
+    const top = st.length ? st[st.length - 1] : null;
+    const inStack = new Set(st);
+    nodes.forEach((nd) => {
+      let cls = "pending";
+      if (nd === top) cls = "current";
+      else if (inStack.has(nd)) cls = "active";
+      else if (step > nd.returnIdx) cls = "done";
+      nd.gEl.setAttribute("class", "tnode " + cls);
+    });
+  }
+
+  // ---------- 代码行 + 调用栈 ----------
+  function highlightLine(n) {
+    Object.keys(codeLines).forEach((k) => codeLines[k].classList.remove("active"));
+    if (n != null && codeLines[n]) codeLines[n].classList.add("active");
+  }
+
+  function renderStack(stack) {
+    callStackEl.innerHTML = "";
+    if (!stack.length) {
+      const e = document.createElement("div");
+      e.className = "callstack-empty";
+      e.textContent = "（空）";
+      callStackEl.appendChild(e);
+      return;
+    }
+    // 栈顶在最上面显示
+    for (let i = stack.length - 1; i >= 0; i--) {
+      const nd = stack[i];
+      const f = document.createElement("div");
+      f.className = "callframe" + (i === stack.length - 1 ? " current" : "");
+      f.innerHTML = '<span class="depth">L' + i + "</span>" + hanoiStr(nd.n, nd.x, nd.y, nd.z);
+      callStackEl.appendChild(f);
+    }
+  }
+
+  // ---------- 圆盘 ----------
+  function layout() {
+    stageW = stage.clientWidth;
+    TOWERS.forEach((t) => {
+      stacks[t].forEach((d, i) => {
+        const el = diskEls[d];
+        el.style.transition = "none";
+        el.style.left = diskLeftFor(t, d) + "px";
+        el.style.top = diskTopFor(t, i) + "px";
+        el.style.zIndex = 1;
+      });
+    });
+    positionRods();
+  }
+
+  function positionRods() {
+    stage.querySelectorAll(".rod").forEach((rod) => {
+      const t = rod.getAttribute("data-rod");
+      rod.style.left = towerX(t) + "px";
+      rod.style.top = (LIFT_Y + DH) + "px";
+      rod.style.height = (BASE_Y - LIFT_Y - DH) + "px";
+    });
+    stage.querySelectorAll(".tower-label").forEach((lb) => lb.remove());
+    TOWERS.forEach((t) => {
+      const lb = document.createElement("div");
+      lb.className = "tower-label";
+      lb.textContent = t;
+      lb.style.left = towerX(t) + "px";
+      lb.style.top = (BASE_Y + 16) + "px";
+      stage.appendChild(lb);
+    });
+  }
+
+  function buildDisks() {
+    Object.values(diskEls).forEach((el) => el.remove());
+    diskEls = {};
+    for (let d = 1; d <= N; d++) {
+      const el = document.createElement("div");
+      el.className = "disk";
+      el.textContent = d;
+      el.style.width = diskWidth(d) + "px";
+      el.style.height = DH + "px";
+      el.style.background = diskBg(d, N);
+      stage.appendChild(el);
+      diskEls[d] = el;
+    }
+  }
+
+  // ---------- 移动动画 ----------
+  async function moveDisk(d, from, to, s) {
+    const el = diskEls[d];
+    if (!el) return;
+    const fromStack = stacks[from], toStack = stacks[to];
+    el.classList.add("moving");
+    el.style.zIndex = 100;
+
+    el.style.transition = "top " + dur(LIFT) + "ms cubic-bezier(.55,0,.25,1)";
+    el.style.top = LIFT_Y + "px";
+    await wait(dur(LIFT));
+    if (s !== session) { el.classList.remove("moving"); return; }
+
+    el.style.transition = "left " + dur(MOVE) + "ms cubic-bezier(.5,.05,.4,1)";
+    el.style.left = diskLeftFor(to, d) + "px";
+    await wait(dur(MOVE));
+    if (s !== session) { el.classList.remove("moving"); return; }
+
+    el.style.transition = "top " + dur(DROP) + "ms cubic-bezier(.55,0,.25,1)";
+    el.style.top = diskTopFor(to, toStack.length) + "px";
+    await wait(dur(DROP));
+    if (s !== session) { el.classList.remove("moving"); return; }
+
+    el.classList.remove("moving");
+    el.style.zIndex = 1;
+    fromStack.pop();
+    toStack.push(d);
+  }
+
+  // ---------- 前进 / 回退一步 ----------
+  async function applyForward() {
+    const s = session;
+    const t = trace[step];
+    if (t.kind === "move") {
+      await moveDisk(t.node.n, t.node.x, t.node.z, s);
+    } else {
+      await wait(dur(NON_MOVE));
+    }
+    if (s !== session) return;
+    step++;
+    updateStatus();
+  }
+
+  async function applyBackward() {
+    const s = session;
+    const t = trace[step - 1];
+    if (t.kind === "move") {
+      await moveDisk(t.node.n, t.node.z, t.node.x, s);
+    } else {
+      await wait(dur(NON_MOVE));
+    }
+    if (s !== session) return;
+    step--;
+    updateStatus();
+  }
+
+  // ---------- 状态更新 ----------
+  function updateStatus() {
+    if (step === 0) {
+      moveText.textContent = "准备就绪：把 " + N + " 个盘从 A 移到 C（共 " + totalMoves + " 次移动）";
+      highlightLine(null);
+      renderStack([]);
+    } else {
+      const t = trace[step - 1];
+      moveText.textContent = describeStep(t);
+      highlightLine(lineOf(t));
+      renderStack(t.stack);
+    }
+    stepText.textContent = "步骤 " + step + " / " + trace.length + " · 移动 " + movesPrefix[step] + " / " + totalMoves;
+    updateTree();
+    updateControls();
+  }
+
+  function updateControls() {
+    prevBtn.disabled = playing || step === 0;
+    nextBtn.disabled = playing || step >= trace.length;
+    resetBtn.disabled = playing;
+    Array.from(diskBtns.children).forEach((b) => { b.disabled = playing; });
+    playBtn.textContent = playing ? "暂停" : (step >= trace.length ? "重新播放" : "播放");
+  }
+
+  // ---------- 播放 ----------
+  async function play() {
+    if (playing) { playing = false; updateControls(); return; }
+    if (step >= trace.length) { init(N); }
+    playing = true;
+    updateControls();
+    while (playing && step < trace.length) {
+      await applyForward();
+    }
+    playing = false;
+    updateControls();
+  }
+
+  // ---------- 初始化 ----------
+  function init(n) {
+    session++;
+    playing = false;
+    busy = false;
+    step = 0;
+    N = n;
+    stacks = { A: [], B: [], C: [] };
+    for (let d = n; d >= 1; d--) stacks.A.push(d);
+    nodes = [];
+    trace = [];
+    const root = buildNode(n, "A", "B", "C");
+    assignOrder(root, { count: 0 });
+    genTrace(root, [], trace);
+
+    movesPrefix = [0];
+    totalMoves = 0;
+    trace.forEach((t) => { if (t.kind === "move") totalMoves++; movesPrefix.push(totalMoves); });
+
+    buildDisks();
+    renderTree();
+    layout();
+    updateStatus();
+    speedVal.textContent = speed().toFixed(1) + "×";
+  }
+
+  // ---------- 事件 ----------
+  for (let n = 1; n <= 6; n++) {
+    const b = document.createElement("button");
+    b.className = "disk-btn" + (n === N ? " active" : "");
+    b.textContent = n;
+    b.addEventListener("click", () => {
+      Array.from(diskBtns.children).forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      init(n);
+    });
+    diskBtns.appendChild(b);
+  }
+
+  speedEl.addEventListener("input", () => { speedVal.textContent = speed().toFixed(1) + "×"; });
+
+  playBtn.addEventListener("click", play);
+  nextBtn.addEventListener("click", async () => {
+    if (busy || playing) return;
+    busy = true;
+    try { if (step < trace.length) await applyForward(); } finally { busy = false; }
+  });
+  prevBtn.addEventListener("click", async () => {
+    if (busy || playing) return;
+    busy = true;
+    try { if (step > 0) await applyBackward(); } finally { busy = false; }
+  });
+  resetBtn.addEventListener("click", () => init(N));
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.code === "Space") { e.preventDefault(); play(); }
+    else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      if (!busy && !playing && step < trace.length) { busy = true; applyForward().finally(() => { busy = false; }); }
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      if (!busy && !playing && step > 0) { busy = true; applyBackward().finally(() => { busy = false; }); }
+    }
+  });
+
+  let resizeTimer;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(layout, 120);
+  });
+
+  // 启动
+  init(N);
+})();
+</script>
+</body>
+</html>

@@ -85,14 +85,18 @@ void hanoi(int n, char x, char y, char z, int &k)
 {
     k++;
     void move(char x, int n, char z);
+    // 递归出口：只剩 1 个盘子时不再递归，直接把 1 号盘从 x 塔移到 z 塔
     if (n == 1)
     {
         move(x, 1, z);
     }
     else
     {
+        // 第一步：把上面 n-1 个盘（以 z 塔为辅助）从 x 塔搬到 y 塔，让最大的 n 号盘单独留在 x 塔
         hanoi(n - 1, x, z, y, k);
+        // 第二步：把最大的 n 号盘从 x 塔直接移到 z 塔
         move(x, n, z);
+        // 第三步：把暂存在 y 塔的 n-1 个盘（以 x 塔为辅助）搬到 z 塔，完成整体移动
         hanoi(n - 1, y, x, z, k);
     }
 }
