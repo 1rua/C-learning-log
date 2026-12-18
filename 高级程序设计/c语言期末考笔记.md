@@ -751,3 +751,261 @@ int main()
     }
 }
 ```
+
+## 新增考点：进制转换与二进制补码
+
+### 1. 十进制转八进制
+
+#### 课堂原版（正整数）
+```c
+#include <stdio.h>
+
+int main()
+{
+    int i, a, b;
+    int o[12]; // 原笔记为 o[8]；32 位 int 最多 11 位八进制，开 12 位更安全
+    int k = 0;
+
+    for (k = 0; k < 12; k++)
+    {
+        o[k] = 0;
+    }
+
+    k = 0;
+    scanf("%d", &i);
+    a = i;
+    while (a != 0)
+    {
+        b = a % 8; // 10 转 8 进制
+        o[k] = b;
+        k++;
+        a = a / 8;
+    }
+
+    printf("%d的八进制为：", i);
+    for (k--; k >= 0; k--)
+    {
+        printf("%d", o[k]);
+    }
+    return 0;
+}
+```
+#### 支持负数与 0（带负号形式）
+```c
+#include <stdio.h>
+
+int main()
+{
+    int i;
+    int o[12];
+    int k = 0;
+    unsigned int a;
+
+    scanf("%d", &i);
+    printf("%d的八进制为：", i);
+
+    if (i == 0)
+    {
+        printf("0\n");
+        return 0;
+    }
+
+    if (i < 0)
+    {
+        printf("-");
+        a = (unsigned int)(-(long long)i);
+    }
+    else
+    {
+        a = (unsigned int)i;
+    }
+
+    while (a != 0)
+    {
+        o[k] = a % 8;
+        k++;
+        a = a / 8;
+    }
+
+    for (k--; k >= 0; k--)
+    {
+        printf("%d", o[k]);
+    }
+    printf("\n");
+    return 0;
+}
+```
+
+### 2. 十进制转十六进制
+
+```c
+#include <stdio.h>
+
+int main()
+{
+    int x, a, b;
+    int o[8];
+    int k = 0;
+
+    for (k = 0; k <= 7; k++)
+    {
+        o[k] = 0;
+    }
+
+    k = 0;
+    scanf("%d", &x);
+    a = x;
+    while (a != 0)
+    {
+        b = a % 16; // 10 转 16 进制，b 为余数
+        o[k] = b;
+        k++;
+        a = a / 16;
+    }
+
+    printf("%d的十六进制为：", x);
+    for (k--; k >= 0; k--)
+    {
+        if (o[k] >= 0 && o[k] <= 9)
+        {
+            printf("%d", o[k]);
+        }
+        else
+        {
+            printf("%c", 'a' + o[k] - 10); // 必须用单引号 'a'（原手写误用双引号 "a"）
+        }
+    }
+    printf("\n");
+    return 0;
+}
+```
+### 3. 十进制转二进制（32 位补码，支持负数与 -2147483648）
+
+- 最小负数 `-2147483648`（即 `-2147483647 - 1`）不能直接取 `-n`，32 位补码直接为 `o[31] = 1` 其余全 `0`。
+- 一般负数先对 `-n` 求二进制原码存入 `o[0..31]`，再从低位 `j = 0` 找到第一个 `o[j] == 1`，将其左边（`j + 1` 到 `31`）全部取反即得 32 位补码。
+
+```c
+#include <stdio.h>
+
+int main()
+{
+    int n, a, b;
+    int o[32]; // 转二进制，数组设 32 位
+    int i, k;
+
+    for (i = 0; i <= 31; i++)
+    {
+        o[i] = 0;
+    }
+
+    scanf("%d", &n);
+
+    if (n == -2147483647 - 1)
+    {
+        o[31] = 1; // -2147483648 的 32 位补码
+    }
+    else
+    {
+        if (n < 0)
+            a = -n;
+        else
+            a = n;
+
+        i = 0;
+        while (a != 0)
+        {
+            b = a % 2;
+            o[i] = b;
+            a = a / 2;
+            i++;
+        }
+
+        if (n < 0)
+        {
+            int j = 0;
+            while (j <= 31 && o[j] == 0)
+                j++;
+            for (int m = j + 1; m <= 31; m++)
+                o[m] = 1 - o[m];
+        }
+    }
+
+    for (k = 31; k >= 0; k--)
+    {
+        printf("%d", o[k]); // 原手写误作 o[i]
+        if (k % 8 == 0 && k != 0) // 原手写漏了 == 0
+        {
+            printf(" ");
+        }
+    }
+    printf("\n");
+    return 0;
+}
+```
+### 4. 二进制补码转十进制
+
+#### 方法一：位权展开法（最高位权值为 -2^(L-1)）
+```c
+#include <stdio.h>
+#include <string.h>
+
+long long binComplementToDec(const char *s)
+{
+    int len = strlen(s);
+    long long high = 0;
+    long long low = 0;
+
+    if (s[0] == '1')
+        high = -(1LL << (len - 1)); // 必须写 1LL 防 32 位溢出
+
+    for (int i = 1; i < len; i++)
+    {
+        low = low * 2 + (s[i] - '0');
+    }
+
+    return high + low;
+}
+
+int main()
+{
+    char s[65];
+    scanf("%s", s);
+    printf("%lld\n", binComplementToDec(s));
+    return 0;
+}
+```
+
+#### 方法二：按定义还原法（负数从右找第一个 1，左边全取反）
+```c
+#include <stdio.h>
+#include <string.h>
+
+int main()
+{
+    char s[65];
+    scanf("%s", s);
+    int len = strlen(s);
+
+    if (s[0] == '0')
+    {
+        long long ans = 0;
+        for (int i = 0; i < len; i++)
+            ans = ans * 2 + (s[i] - '0');
+        printf("%lld\n", ans);
+    }
+    else
+    {
+        int j = len - 1;
+        while (j >= 0 && s[j] == '0')
+            j--;
+        for (int m = j - 1; m >= 0; m--)
+            s[m] = (s[m] == '0') ? '1' : '0';
+
+        long long mag = 0;
+        for (int i = 0; i < len; i++)
+            mag = mag * 2 + (s[i] - '0');
+        printf("-%lld\n", mag);
+    }
+    return 0;
+}
+```
